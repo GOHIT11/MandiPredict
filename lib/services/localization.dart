@@ -8,7 +8,7 @@ class AppLocalizations {
 
   static final Map<String, Map<String, String>> _localizedValues = {
     'en': {
-      'app_title': 'FarmCare',
+      'app_title': 'AP Mandi Predict',
       'dashboard': 'Dashboard',
       'farmer_advisor': 'Farmer Advisor',
       'weather': 'Today\'s Weather',
@@ -67,7 +67,7 @@ class AppLocalizations {
       'enter_password': 'Enter your password',
       'login': 'LOGIN',
       'new_farmer_register': 'New Farmer? Register Here',
-      'join_mandi': 'Join FarmCare',
+      'join_mandi': 'Join AP Mandi Predict',
       'for_ap_farmers': '🌾 For Andhra Pradesh Farmers',
       'full_name': 'Full Name',
       'select_your_mandis': 'Select Your Mandis:',
@@ -86,7 +86,7 @@ class AppLocalizations {
       'update_failed': 'Update Failed',
     },
     'te': {
-      'app_title': 'ఫార్మ్‌కేర్',
+      'app_title': 'ఏపీ మండి ప్రెడిక్ట్',
       'dashboard': 'డాష్‌బోర్డ్',
       'farmer_advisor': 'రైతు సలహాదారు',
       'weather': 'నేటి వాతావరణం',
@@ -145,7 +145,7 @@ class AppLocalizations {
       'enter_password': 'మీ పాస్‌వర్డ్‌ను నమోదు చేయండి',
       'login': 'లాగిన్',
       'new_farmer_register': 'కొత్త రైతా? ఇక్కడ నమోదు చేసుకోండి',
-      'join_mandi': 'ఫార్మ్‌కేర్‌లో చేరండి',
+      'join_mandi': 'ఏపీ మండి ప్రెడిక్ట్‌లో చేరండి',
       'for_ap_farmers': '🌾 ఆంధ్రప్రదేశ్ రైతుల కోసం',
       'full_name': 'పూర్తి పేరు',
       'select_your_mandis': 'మీ మార్కెట్లను ఎంచుకోండి:',

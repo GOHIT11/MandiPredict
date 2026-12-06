@@ -14,7 +14,7 @@ class AuthWrapper extends StatelessWidget {
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Scaffold(
-            body: FarmerLoadingWidget(message: "Starting FarmCare..."),
+            body: FarmerLoadingWidget(message: "Starting Mandi Predict..."),
           );
         }
         if (snapshot.hasData && snapshot.data != null) {

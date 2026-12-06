@@ -63,7 +63,7 @@ class _SplashScreenState extends State<SplashScreen> {
                 const SizedBox(height: 10),
                 // Title Text
                 const Text(
-                  "FarmCare",
+                  "Mandi Predict",
                   style: TextStyle(
                     fontSize: 40,
                     fontWeight: FontWeight.bold,

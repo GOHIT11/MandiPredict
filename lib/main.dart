@@ -15,7 +15,7 @@ class MandiPredictApp extends StatelessWidget {
       valueListenable: localeNotifier,
       builder: (context, localeCode, child) {
         return MaterialApp(
-          title: 'FarmCare',
+          title: 'Mandi Predict',
           debugShowCheckedModeBanner: false,
           theme: ThemeData(
             useMaterial3: true,

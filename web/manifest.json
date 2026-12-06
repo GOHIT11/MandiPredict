@@ -1,6 +1,6 @@
 {
-    "name": "FarmCare",
-    "short_name": "FarmCare",
+    "name": "Mandi Predict",
+    "short_name": "Mandi Predict",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
