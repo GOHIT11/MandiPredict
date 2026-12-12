@@ -1,7 +1,7 @@
-import 'dart:io';
+import 'dart:typed_data';
+
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 import '../services/auth_service.dart';
 import '../services/localization.dart';
 import '../screens/login_screen.dart';
@@ -20,45 +20,14 @@ class SideMenu extends StatefulWidget {
 }
 
 class _SideMenuState extends State<SideMenu> {
-  File? _imageFile;
+  Uint8List? _imageBytes;
   final ImagePicker _picker = ImagePicker();
-
-  @override
-  void initState() {
-    super.initState();
-    _loadImage();
-  }
-
-  Future<void> _loadImage() async {
-    final prefs = await SharedPreferences.getInstance();
-    // In a real app with multi-user, this key should likely include the user ID.
-    // For this simple demo, we share one profile pic or link it to current user.
-    final user = AuthService.currentUser;
-    if (user != null) {
-      final path = prefs.getString('user_image_${user['name']}');
-      if (path != null) {
-        final file = File(path);
-        if (await file.exists()) {
-          setState(() {
-            _imageFile = file;
-          });
-        }
-      }
-    }
-  }
 
   Future<void> _pickImage() async {
     final XFile? image = await _picker.pickImage(source: ImageSource.gallery);
     if (image != null) {
-      final user = AuthService.currentUser;
-      if (user != null) {
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString('user_image_${user['name']}', image.path);
-
-        setState(() {
-          _imageFile = File(image.path);
-        });
-      }
+      final bytes = await image.readAsBytes();
+      setState(() => _imageBytes = bytes);
     }
   }
 
@@ -85,9 +54,9 @@ class _SideMenuState extends State<SideMenu> {
                     radius: 40,
                     backgroundColor: Colors.white,
                     backgroundImage:
-                        _imageFile != null ? FileImage(_imageFile!) : null,
+                        _imageBytes == null ? null : MemoryImage(_imageBytes!),
                   ),
-                  if (_imageFile == null)
+                  if (_imageBytes == null)
                     const Positioned.fill(
                       child: Align(
                         alignment: Alignment.center,

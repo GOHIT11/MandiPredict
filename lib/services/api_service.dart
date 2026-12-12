@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:http_parser/http_parser.dart';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:image_picker/image_picker.dart';
 import '../models/prediction_response.dart';
 
 class MandiApiService {
@@ -10,6 +11,8 @@ class MandiApiService {
   // static const String baseUrl = 'http://10.213.34.2:8000'; // Real Wi-Fi IP
 
   static String get baseUrl {
+    const configuredUrl = String.fromEnvironment('API_BASE_URL');
+    if (configuredUrl.isNotEmpty) return configuredUrl;
     if (kIsWeb) return 'http://127.0.0.1:8000';
     // accessing localhost from Android emulator
     if (defaultTargetPlatform == TargetPlatform.android) {
@@ -20,18 +23,19 @@ class MandiApiService {
 
   // ... (previous methods fetchOptions, fetchPrediction, optimizeProfile)
 
-  Future<String> sendChat(String message, String? imagePath,
+  Future<String> sendChat(String message, XFile? image,
       {String? audioPath}) async {
     final url = Uri.parse('$baseUrl/chat');
     try {
       final request = http.MultipartRequest('POST', url);
       request.fields['message'] = message;
 
-      if (imagePath != null) {
+      if (image != null) {
         request.files.add(
-          await http.MultipartFile.fromPath(
+          http.MultipartFile.fromBytes(
             'image',
-            imagePath,
+            await image.readAsBytes(),
+            filename: image.name,
             contentType: MediaType('image', 'jpeg'), // Assuming jpeg/png
           ),
         );

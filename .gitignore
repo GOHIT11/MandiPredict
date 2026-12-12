@@ -75,6 +75,8 @@ venv.bak/
 /backend/farmers_data.csv
 /backend/mandi_data.csv
 /backend/models/
+/backend/demo_preview.sqlite3
+/backend/mandi_predict_ti_import.sql
 /backend/config/*.json
 .vscode/
 analysis_result.txt

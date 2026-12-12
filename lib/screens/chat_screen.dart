@@ -1,10 +1,9 @@
-import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:record/record.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:record/record.dart';
 import '../services/api_service.dart';
 import '../services/localization.dart';
 
@@ -24,7 +23,7 @@ class _ChatScreenState extends State<ChatScreen> {
   // Message format: {'role': 'user' | 'bot', 'text': String, 'image': String?, 'audio': String?}
   final List<Map<String, dynamic>> _messages = [];
   bool _isLoading = false;
-  File? _selectedImage;
+  XFile? _selectedImage;
 
   final AudioRecorder _audioRecorder = AudioRecorder();
   bool _isRecording = false;
@@ -37,10 +36,16 @@ class _ChatScreenState extends State<ChatScreen> {
 
   Future<void> _startRecording() async {
     try {
+      if (kIsWeb) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+              content:
+                  Text('Audio recording is available in the Android app.')),
+        );
+        return;
+      }
       if (await Permission.microphone.request().isGranted) {
-        final dir = await getApplicationDocumentsDirectory();
-        final path =
-            '${dir.path}/audio_${DateTime.now().millisecondsSinceEpoch}.m4a';
+        final path = 'audio_${DateTime.now().millisecondsSinceEpoch}.m4a';
         await _audioRecorder.start(
           const RecordConfig(encoder: AudioEncoder.aacLc),
           path: path,
@@ -107,7 +112,7 @@ class _ChatScreenState extends State<ChatScreen> {
     final XFile? image = await _picker.pickImage(source: ImageSource.gallery);
     if (image != null) {
       setState(() {
-        _selectedImage = File(image.path);
+        _selectedImage = image;
       });
     }
   }
@@ -116,7 +121,7 @@ class _ChatScreenState extends State<ChatScreen> {
     final XFile? image = await _picker.pickImage(source: ImageSource.camera);
     if (image != null) {
       setState(() {
-        _selectedImage = File(image.path);
+        _selectedImage = image;
       });
     }
   }
@@ -154,11 +159,16 @@ class _ChatScreenState extends State<ChatScreen> {
     if (_textController.text.trim().isEmpty && _selectedImage == null) return;
 
     final String text = _textController.text.trim();
-    final String? imagePath =
-        _selectedImage?.path; // Store before clearing state
+    final XFile? image = _selectedImage; // Store before clearing state
+    final Uint8List? imageBytes = await image?.readAsBytes();
 
     setState(() {
-      _messages.add({'role': 'user', 'text': text, 'image': imagePath});
+      _messages.add({
+        'role': 'user',
+        'text': text,
+        'image': image,
+        'imageBytes': imageBytes,
+      });
       _isLoading = true;
       _textController.clear();
       _selectedImage = null; // Clear image after sending
@@ -169,7 +179,7 @@ class _ChatScreenState extends State<ChatScreen> {
       // If user sends only image, add a default prompt
       String prompt = text.isEmpty ? "What is this? Explain in detail." : text;
 
-      final response = await _apiService.sendChat(prompt, imagePath);
+      final response = await _apiService.sendChat(prompt, image);
 
       setState(() {
         _messages.add({'role': 'bot', 'text': response});
@@ -264,8 +274,8 @@ class _ChatScreenState extends State<ChatScreen> {
                                 padding: const EdgeInsets.only(bottom: 8.0),
                                 child: ClipRRect(
                                   borderRadius: BorderRadius.circular(8),
-                                  child: Image.file(
-                                    File(msg['image']),
+                                  child: Image.memory(
+                                    msg['imageBytes'] as Uint8List,
                                     height: 150,
                                     width: double.infinity,
                                     fit: BoxFit.cover,
@@ -354,19 +364,20 @@ class _ChatScreenState extends State<ChatScreen> {
                             ),
                             onPressed: _showImagePickerModal,
                           ),
-                          IconButton(
-                            icon: Icon(
-                              _isRecording ? Icons.stop_circle : Icons.mic,
-                              color: _isRecording ? Colors.red : Colors.green,
+                          if (!kIsWeb)
+                            IconButton(
+                              icon: Icon(
+                                _isRecording ? Icons.stop_circle : Icons.mic,
+                                color: _isRecording ? Colors.red : Colors.green,
+                              ),
+                              onPressed: () {
+                                if (_isRecording) {
+                                  _stopRecording();
+                                } else {
+                                  _startRecording();
+                                }
+                              },
                             ),
-                            onPressed: () {
-                              if (_isRecording) {
-                                _stopRecording();
-                              } else {
-                                _startRecording();
-                              }
-                            },
-                          ),
                           Expanded(
                             child: TextField(
                               controller: _textController,

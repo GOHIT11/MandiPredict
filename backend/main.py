@@ -40,27 +40,41 @@ loaded_models = {}
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    # Start the data catch-up process in background
-    from catchup import run_catchup_in_background
-    run_catchup_in_background()
-    
-    # Start the daily auto-scheduler
-    from scheduler import start_scheduler
-    start_scheduler()
+    # Background jobs are enabled on the long-running hosted API by default.
+    # Disable them for constrained/serverless environments with
+    # ENABLE_BACKGROUND_JOBS=false.
+    background_jobs_enabled = os.getenv("ENABLE_BACKGROUND_JOBS", "true").lower() in {
+        "1", "true", "yes", "on"
+    }
+    if background_jobs_enabled:
+        from catchup import run_catchup_in_background
+        run_catchup_in_background()
+        from scheduler import start_scheduler
+        start_scheduler()
+    else:
+        logger.info("Background jobs disabled by configuration.")
     logger.info("AP Mandi Predict server starting... Models loaded on demand.")
     yield
     # Shutdown scheduler on exit
-    from scheduler import stop_scheduler
-    stop_scheduler()
+    if background_jobs_enabled:
+        from scheduler import stop_scheduler
+        stop_scheduler()
     loaded_models.clear()
 
 app = FastAPI(title="AP Mandi Price Predictor", lifespan=lifespan)
 
 # Enable CORS
+allowed_origins = [
+    origin.strip()
+    for origin in os.getenv(
+        "CORS_ORIGINS", "http://localhost:8080,http://127.0.0.1:8080"
+    ).split(",")
+    if origin.strip()
+]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=allowed_origins,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
