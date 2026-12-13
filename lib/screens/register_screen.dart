@@ -11,6 +11,7 @@ class RegisterScreen extends StatefulWidget {
 }
 
 class _RegisterScreenState extends State<RegisterScreen> {
+  static const _optionsTimeout = Duration(seconds: 90);
   final _nameController = TextEditingController();
   final _passController = TextEditingController();
 
@@ -31,6 +32,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
   String? _selectedDistrict;
 
   bool _isLoading = false;
+  bool _loadingOptions = true;
+  bool _optionsFailed = false;
   bool _isPasswordVisible = false;
 
   @override
@@ -40,17 +43,38 @@ class _RegisterScreenState extends State<RegisterScreen> {
   }
 
   Future<void> _loadOptions() async {
+    setState(() {
+      _loadingOptions = true;
+      _optionsFailed = false;
+    });
     try {
-      final data = await _apiService.fetchOptions();
-      final districts = await _apiService.fetchDistricts();
-      setState(() {
-        _masterData = data['Andhra Pradesh'] ?? data;
-        _districtMandis = districts;
-        _districts = _districtMandis.keys.toList()..sort();
-      });
-    } catch (e) {
-      // Handle error
+      await Future.wait<void>([
+        if (_districts.isEmpty) _loadDistricts(),
+        if (_masterData.isEmpty) _loadCrops(),
+      ]);
+    } catch (_) {
+      if (mounted) setState(() => _optionsFailed = true);
+    } finally {
+      if (mounted) setState(() => _loadingOptions = false);
     }
+  }
+
+  Future<void> _loadDistricts() async {
+    final districts = await _apiService.fetchDistricts(timeout: _optionsTimeout);
+    if (districts.isEmpty) throw StateError('No districts returned');
+    if (!mounted) return;
+    setState(() {
+      _districtMandis = districts;
+      _districts = districts.keys.toList()..sort();
+    });
+  }
+
+  Future<void> _loadCrops() async {
+    final data = await _apiService.fetchOptions(timeout: _optionsTimeout);
+    final crops = (data['Andhra Pradesh'] ?? data) as Map<String, dynamic>;
+    if (crops.isEmpty) throw StateError('No crop options returned');
+    if (!mounted) return;
+    setState(() => _masterData = crops);
   }
 
   void _onDistrictChanged(String? val) {
@@ -256,6 +280,29 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   DropdownMenuItem(value: d, child: Text(d)))
                               .toList(),
                         ),
+                        if (_loadingOptions) ...[
+                          const SizedBox(height: 12),
+                          const LinearProgressIndicator(),
+                          const SizedBox(height: 8),
+                          Text(_districts.isEmpty
+                              ? 'Loading districts and crops…'
+                              : 'Loading crop options…'),
+                        ],
+                        if (_optionsFailed)
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(_districts.isEmpty
+                                    ? 'Could not load districts. Try again.'
+                                    : 'Could not load crop options. Try again.'),
+                              ),
+                              TextButton(
+                                onPressed: _loadOptions,
+                                child: Text(AppLocalizations.get(
+                                    localeNotifier.value, 'retry')),
+                              ),
+                            ],
+                          ),
                         const SizedBox(height: 20),
 
                         // Multi-Mandi Selection (Chips)
@@ -299,8 +346,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                       ? FontWeight.bold
                                       : FontWeight.normal,
                                 ),
-                                onSelected: (selected) =>
-                                    _onMandiToggled(mandi, selected),
+                                onSelected: _masterData.isEmpty
+                                    ? null
+                                    : (selected) =>
+                                        _onMandiToggled(mandi, selected),
                               );
                             }).toList(),
                           ),
@@ -353,7 +402,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           width: double.infinity,
                           height: 56,
                           child: ElevatedButton(
-                            onPressed: _isLoading ? null : _register,
+                            onPressed: _isLoading ||
+                                    _loadingOptions ||
+                                    _optionsFailed
+                                ? null
+                                : _register,
                             child: _isLoading
                                 ? const SizedBox(
                                     height: 24,

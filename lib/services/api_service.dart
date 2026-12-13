@@ -66,11 +66,13 @@ class MandiApiService {
     }
   }
 
-  Future<Map<String, dynamic>> fetchOptions() async {
+  Future<Map<String, dynamic>> fetchOptions({
+    Duration timeout = const Duration(seconds: 15),
+  }) async {
     final url = Uri.parse('$baseUrl/options');
     debugPrint('Fetching options from: $url');
     try {
-      final response = await http.get(url).timeout(const Duration(seconds: 15));
+      final response = await http.get(url).timeout(timeout);
       debugPrint('Response status: ${response.statusCode}');
       debugPrint('Response body: ${response.body}');
 
@@ -85,11 +87,13 @@ class MandiApiService {
     }
   }
 
-  Future<Map<String, dynamic>> fetchDistricts() async {
+  Future<Map<String, dynamic>> fetchDistricts({
+    Duration timeout = const Duration(seconds: 15),
+  }) async {
     final url = Uri.parse('$baseUrl/districts');
     debugPrint('Fetching districts from: $url');
     try {
-      final response = await http.get(url).timeout(const Duration(seconds: 15));
+      final response = await http.get(url).timeout(timeout);
       if (response.statusCode == 200) {
         return json.decode(response.body) as Map<String, dynamic>;
       } else {
